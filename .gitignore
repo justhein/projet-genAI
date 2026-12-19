@@ -1,0 +1,10 @@
+data/raw/
+data/emb*.npy
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+outputs/recap/*
+!outputs/recap/.gitkeep
+.DS_Store
+outputs/recap_eval/

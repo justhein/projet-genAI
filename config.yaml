@@ -1,0 +1,48 @@
+# Configuration commune à tous les niveaux. Un seul endroit pour les choix qui doivent rester fixes.
+reference_date: "2026-12-19"   # date figée du corpus et des règles fiscales (cf. fiche projet)
+
+paths:
+  raw: data/raw
+  corpus: data/corpus.jsonl
+  chunks: data/chunks.jsonl
+  embeddings: data/emb_bge-m3.npy
+  testset: eval/testset.jsonl
+  calibration: eval/calibration.jsonl
+  results: eval/results.csv
+  recap_dir: outputs/recap
+
+llm:
+  model: qwen2.5:7b-instruct
+  host: http://localhost:11434
+  temperature: 0.0
+  num_ctx: 12288
+  max_tokens: 700
+
+embedding:
+  model: bge-m3
+
+chunking:
+  max_words: 350
+  overlap_words: 50
+
+retrieval:
+  top_k: 5
+  candidates: 50          # top-N de chaque recherche avant fusion RRF
+  rrf_k: 60
+  abstain_threshold: 0.650 # cosinus dense du meilleur passage ; recalibré par eval/calibrate.py
+
+rerank:
+  model: BAAI/bge-reranker-v2-m3
+  candidates: 30
+  abstain_threshold: 0.497 # score sigmoïde du meilleur passage ; recalibré par eval/calibrate.py
+
+crag:
+  weak_threshold: 0.90    # reformulation si le meilleur score reranker est sous 0,90 (répondables de la calibration : >= 0,979)
+
+agent:
+  max_steps: 6
+
+eval:
+  seed: 1
+  pass_seeds: [1, 2, 3]
+  pass_temperature: 0.3
