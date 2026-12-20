@@ -12,6 +12,7 @@ Modèle : qwen2.5:7b-instruct, date de référence 2026-12-19.
 | Exactitude globale (40) | 25 % | 57 % | 65 % | 62 % | 48 % | 52 % | 52 % |
 | Fausses abstentions (docs) | 25 % | 10 % | 0 % | 0 % | 25 % | 15 % | 15 % |
 | Recall@5 (docs) | — | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Cas « docs » avec recherche (base du Recall@5) | 0/20 | 20/20 | 20/20 | 20/20 | 13/20 | 13/20 | 13/20 |
 | Règles retrouvées (multi) | — | 0.45 | 0.75 | 0.55 | 0.12 | 0.38 | 0.38 |
 | Citations correctes | — | 92 % | 90 % | 90 % | 76 % | 75 % | 70 % |
 | Réponses avec citation | — | 63 % | 73 % | 70 % | 40 % | 47 % | 50 % |
