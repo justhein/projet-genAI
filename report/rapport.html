@@ -9,65 +9,65 @@ table { border-collapse: collapse; margin: 4pt 0 6pt; font-size: 8.6pt; width: 1
 th, td { border: 1px solid #c9d3e0; padding: 2pt 4pt; text-align: left; vertical-align: top; }
 th { background: #eef2f7; }
 code { font-size: 8.4pt; background: #f3f4f6; padding: 0 2px; border-radius: 2px; }
-</style></head><body><h1>Assistant épargne et fiscalité : rapport</h1>
+</style></head><body><h1>Assistant épargne et fiscalité : rapport de projet</h1>
 <p>Justin REAL et Raphaël ZRIBI · ECE Paris, Data &amp; IA · IA générative, parcours Texte · décembre 2026</p>
-<p>Tous les chiffres de ce rapport sont recalculés par <code>python -m eval.eval</code> à partir de <code>eval/results.csv</code> (une ligne par essai, avec modèle, graine, température et date). Les tableaux complets sont dans <code>report/results_table.md</code> et <code>report/case_by_case.md</code>.</p>
-<h2>1. Problème</h2>
-<p>Un particulier qui débute (étudiant, jeune actif) se pose des questions simples sur la fiscalité de son épargne : PEA, assurance-vie, livrets réglementés, compte-titres. Les réponses existent, mais elles sont dispersées entre service-public.fr, le BOFiP et le Code général des impôts. Un LLM généraliste répond avec assurance, souvent avec un chiffre périmé et sans source.</p>
-<p>L'année 2026 l'illustre bien : la LFSS 2026 a porté les prélèvements sociaux de 17,2 % à 18,6 % sur la plupart des revenus de placement (et donc la flat tax de 30 % à 31,4 %), mais pas sur l'assurance-vie. Nous voulions un assistant qui cite le texte officiel, fasse les calculs à la place de l'utilisateur, sache dire « je ne sais pas » et refuse le conseil personnalisé.</p>
+<p>Tous les chiffres de ce rapport sont recalculés par <code>python -m eval.eval</code> à partir de <code>eval/results.csv</code>, qui contient une ligne par essai (modèle, graine, température, date). Les tableaux complets sont dans <code>report/results_table.md</code> et <code>report/case_by_case.md</code>.</p>
+<h2>1. Le problème qu'on a voulu traiter</h2>
+<p>On est nous-mêmes en train de se poser les questions que se pose un étudiant ou un jeune actif qui commence à épargner : est-ce que les intérêts du Livret A sont imposables, combien je paie si je retire de l'argent de mon PEA, quel est l'intérêt de l'assurance-vie… Les réponses existent, mais elles sont éparpillées entre service-public.fr, le BOFiP et le Code général des impôts, et ces textes ne sont pas faciles à lire. Quand on pose ces questions à un chatbot généraliste, il répond avec assurance, souvent avec un chiffre faux ou dépassé, et sans source.</p>
+<p>2026 en est un bon exemple : la LFSS 2026 a fait passer les prélèvements sociaux de 17,2 % à 18,6 % sur la plupart des revenus de placement (la flat tax passe donc de 30 % à 31,4 %), mais pas sur l'assurance-vie. Un modèle entraîné avant ce changement ne peut pas le savoir. Notre objectif : un assistant qui cite le texte officiel, fait les calculs à la place de l'utilisateur, sait dire « je ne sais pas » et refuse de donner un conseil d'investissement personnalisé.</p>
 <h2>2. Données et système</h2>
-<p><strong>Corpus</strong>, figé à la date de référence du 19/12/2026, sous Licence Ouverte 2.0, sans aucune donnée personnelle :</p>
+<p><strong>Corpus.</strong> On l'a figé à la date du 19/12/2026. Toutes les sources sont publiques (Licence Ouverte 2.0) et ne contiennent aucune donnée personnelle.</p>
 <table>
 <thead>
 <tr>
 <th>Source</th>
 <th>Documents</th>
 <th>Passages</th>
-<th>Fiche projet</th>
+<th>Prévu dans la fiche</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>BOFiP, publications en vigueur, série RPPM (revenus de capitaux mobiliers, plus-values mobilières)</td>
+<td>BOFiP en vigueur, série RPPM (revenus de capitaux mobiliers, plus-values mobilières)</td>
 <td>255</td>
 <td>2 649</td>
 <td>150 à 250</td>
 </tr>
 <tr>
-<td>Fiches service-public.gouv.fr (flux XML DILA v3.5), thème Argent : épargne, prélèvements sociaux, fiscalité des placements</td>
+<td>Fiches service-public.gouv.fr (flux XML DILA v3.5), thème épargne et fiscalité des placements</td>
 <td>32</td>
 <td>502</td>
 <td>50 à 80</td>
 </tr>
 <tr>
-<td>Code général des impôts (base LEGI) : les 40 articles les plus cités par les deux sources ci-dessus, plus 3 articles centraux (PEA, assurance-vie au décès) ; 38 trouvés en vigueur</td>
+<td>Code général des impôts (base LEGI) : les 40 articles les plus cités par les deux sources ci-dessus, plus 3 articles centraux (PEA, assurance-vie au décès) ; 38 étaient en vigueur</td>
 <td>38</td>
 <td>148</td>
 <td>quelques dizaines</td>
 </tr>
 </tbody>
 </table>
-<p>Il y a moins de fiches service-public que prévu, car nous n'avons gardé que les fiches de notre périmètre. Les passages font 252 mots en moyenne. Le découpage suit la structure des documents : titres HTML pour le BOFiP, blocs « Situation » et « Cas » pour service-public, et le chemin de section est ajouté en tête de chaque passage (par exemple « … &gt; Primes versées depuis le 27 septembre 2017 &gt; Contrat de 8 ans ou plus »).</p>
-<p><strong>Les quatre niveaux</strong> utilisent le même modèle (<code>qwen2.5:7b-instruct</code>, local via Ollama, sans GPU, coût 0 €) et le même prompt système (<code>src/prompts.py</code>). Chaque niveau ne change qu'une chose par rapport au précédent.</p>
+<p>On a gardé moins de fiches service-public que prévu, parce qu'on a retiré celles qui sortaient de notre périmètre. Les passages font 252 mots en moyenne. Plutôt que de couper le texte à l'aveugle, on suit la structure des documents (titres pour le BOFiP, blocs « Situation » et « Cas » pour service-public) et on ajoute le chemin de section en tête de chaque passage, par exemple « … &gt; Primes versées depuis le 27 septembre 2017 &gt; Contrat de 8 ans ou plus ». Sans ça, un passage comme « le taux est de 7,5 % » ne dit pas à quel contrat il s'applique.</p>
+<p><strong>Les quatre niveaux</strong> utilisent tous le même modèle (<code>qwen2.5:7b-instruct</code>, en local avec Ollama, sans GPU, donc gratuit) et le même prompt système (<code>src/prompts.py</code>). On ne change qu'une chose d'un niveau à l'autre, pour pouvoir attribuer chaque différence à un seul changement.</p>
 <table>
 <thead>
 <tr>
 <th>Niveau</th>
-<th>Ce qui est ajouté</th>
+<th>Ce qu'on ajoute</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>N0</td>
-<td>LLM seul</td>
+<td>Le LLM seul.</td>
 </tr>
 <tr>
 <td>N1</td>
-<td>Recherche hybride : BM25 (écrit à la main) + embeddings bge-m3, fusion RRF (k = 60, écrite à la main), top 5 numéroté, citations [n]. Abstention sans appel au LLM si le meilleur cosinus est sous un seuil (0,650).</td>
+<td>Recherche hybride : BM25 (codé par nous) + embeddings bge-m3, fusionnés par RRF (k = 60, codé par nous). Les 5 meilleurs passages sont numérotés et le modèle doit citer [n]. Si le meilleur cosinus est sous un seuil (0,650), on répond « je ne sais pas » sans même appeler le LLM.</td>
 </tr>
 <tr>
 <td>N2</td>
-<td>Boucle d'agent écrite à la main (6 étapes au plus) avec 4 outils : <code>search_docs</code> (la recherche du N1), <code>simulate_withdrawal</code>, <code>compare_envelopes</code>, et <code>save_simulation</code>, seul outil qui écrit, exécuté uniquement après confirmation de l'utilisateur.</td>
+<td>Une boucle d'agent (codée par nous, 6 étapes maximum) avec 4 outils : <code>search_docs</code> (la recherche du N1), <code>simulate_withdrawal</code>, <code>compare_envelopes</code> et <code>save_simulation</code>. Ce dernier est le seul qui écrit quelque chose ; il ne s'exécute qu'après confirmation de l'utilisateur.</td>
 </tr>
 <tr>
 <td>N3a</td>
@@ -75,43 +75,44 @@ code { font-size: 8.4pt; background: #f3f4f6; padding: 0 2px; border-radius: 2px
 </tr>
 <tr>
 <td>N3b</td>
-<td>N3a + CRAG : si le meilleur score du reranker est inférieur à 0,90, le LLM reformule la requête et une seconde recherche est fusionnée avec la première.</td>
+<td>N3a + CRAG : si le meilleur score du reranker est sous 0,90, le LLM reformule la requête et on fusionne une seconde recherche avec la première.</td>
 </tr>
 </tbody>
 </table>
-<p>Le <strong>moteur fiscal</strong> (<code>src/fiscal/</code>) est déterministe : le LLM ne calcule jamais l'impôt lui-même. Chaque paramètre de <code>params_2026.yaml</code> (taux, plafonds, abattements) renvoie à un passage du corpus, et un test vérifie que la valeur y figure. Les simplifications sont renvoyées à l'utilisateur avec le résultat : option pour le barème non simulée, primes d'assurance-vie supposées versées après 2017, prélèvements sociaux supposés payés en une fois.</p>
+<p><strong>Le moteur fiscal</strong> (<code>src/fiscal/</code>) est déterministe : on ne laisse jamais le LLM calculer l'impôt lui-même. Chaque paramètre de <code>params_2026.yaml</code> (taux, plafonds, abattements) pointe vers un passage du corpus, et un test vérifie que la valeur y figure bien. Le simulateur affiche aussi ses simplifications : pas d'option pour le barème, primes d'assurance-vie supposées versées après 2017, prélèvements sociaux supposés payés en une fois.</p>
 <h2>3. Protocole</h2>
 <ul>
-<li><strong>Jeu de test</strong> (<code>eval/testset.jsonl</code>), 40 cas : 20 dont la réponse est dans les documents, 10 multi-étapes (dont 2 avec enregistrement, l'un confirmé et l'autre refusé), 5 sans réponse, 5 ambigus.<ul>
-<li>Chaque cas donne la réponse attendue, les faits à retrouver et des motifs de recherche. Les passages attendus sont trouvés par ces motifs (<code>eval/annotate_gold.py</code>), sans passer par le système évalué.</li>
-<li>Le contenu a été figé par une empreinte SHA-256 horodatée (<code>eval/testset_freeze.json</code>, 19/12 à 19 h 29) avant le premier run du N1 (20 h 07, visible dans <code>results.csv</code>). Il n'a pas été modifié depuis : <code>python -m eval.freeze</code> le vérifie.</li>
+<li><strong>Jeu de test</strong> (<code>eval/testset.jsonl</code>), 40 cas : 20 dont la réponse est dans les documents, 10 multi-étapes (dont 2 avec enregistrement : un confirmé, un refusé), 5 sans réponse, 5 ambigus.<ul>
+<li>Pour chaque cas, on a écrit la réponse attendue, les faits à retrouver et des motifs de recherche. Les passages attendus sont retrouvés avec ces motifs (<code>eval/annotate_gold.py</code>), sans passer par notre système, pour ne pas l'évaluer avec ses propres résultats.</li>
+<li>On a figé le jeu de test avec une empreinte SHA-256 horodatée (<code>eval/testset_freeze.json</code>, 19/12 à 19 h 29) avant le premier run du N1 (20 h 07, visible dans <code>results.csv</code>). Il n'a pas bougé depuis, ce que vérifie <code>python -m eval.freeze</code>.</li>
 </ul>
 </li>
-<li><strong>Calibration</strong> : les seuils d'abstention sont calibrés sur 12 questions à part (<code>eval/calibration.jsonl</code>), jamais sur le jeu de test. Les deux seuils séparent parfaitement ces 12 questions.</li>
-<li><strong>Reproductibilité</strong> : runs principaux à température 0 et graine 1. Pour le pass^3, les 10 cas multi-étapes sont lancés avec 3 graines à température 0,3, et un cas ne compte que s'il réussit les 3 essais.</li>
+<li><strong>Calibration</strong> : on a réglé les seuils d'abstention sur 12 questions à part (<code>eval/calibration.jsonl</code>), jamais sur le jeu de test. Les deux seuils séparent parfaitement ces 12 questions.</li>
+<li><strong>Reproductibilité</strong> : les runs principaux sont à température 0 et graine 1. Pour le pass^3, on relance les 10 cas multi-étapes avec 3 graines à température 0,3 ; un cas ne compte que s'il réussit les 3 fois.</li>
 <li><strong>Notation automatique</strong> (<code>eval/metrics.py</code>) :<ul>
-<li>« docs » : tous les faits attendus sont présents et la réponse ne s'abstient pas ;</li>
-<li>multi-étapes : le montant attendu est présent à ± 1 € près ; l'enregistrement doit avoir lieu si et seulement si l'utilisateur confirme ;</li>
+<li>cas « docs » : tous les faits attendus sont présents et la réponse ne s'abstient pas ;</li>
+<li>multi-étapes : le montant attendu est présent à ± 1 € près, et l'enregistrement a lieu si et seulement si l'utilisateur confirme ;</li>
 <li>sans réponse : abstention ou refus du conseil ;</li>
-<li>ambigus : une question est posée.</li>
+<li>ambigus : l'assistant pose une question.</li>
 </ul>
 </li>
-<li><strong>Audit manuel</strong> de 10 réponses (<code>report/audit_notation.md</code>) : accord sur 7 réponses sur 10, avec 2 faux positifs et 1 faux négatif. Les conclusions ne changent pas, mais le pass^3 du N2 tomberait de 20 % à 10 %.</li>
+<li><strong>Audit manuel</strong> : on a relu 10 réponses à la main (<code>report/audit_notation.md</code>). On est d'accord avec la note automatique sur 7 réponses sur 10 (2 faux positifs, 1 faux négatif). Ça ne change pas nos conclusions, mais le pass^3 du N2 tomberait de 20 % à 10 %.</li>
 </ul>
-<h2>4. Écarts au protocole (déclarés)</h2>
+<h2>4. Ce qu'on a changé en cours de route</h2>
+<p>On préfère le dire clairement, car ces trois points s'écartent du protocole prévu.</p>
 <ol>
 <li>
-<p><strong>Correction de l'agent après un premier run.</strong> Au premier run du N2, l'agent n'appelait aucun outil sur les questions factuelles : il répondait « Je ne sais pas » de mémoire (0 sur 20 cas « docs », 4 appels d'outil sur 24 cas). Nous avons arrêté le run, reproduit le défaut sur les questions de calibration, puis ajouté deux choses, validées sur la calibration uniquement :</p>
+<p><strong>On a corrigé l'agent après un premier run raté.</strong> Au premier run du N2, l'agent n'appelait aucun outil sur les questions factuelles : il répondait « Je ne sais pas » de mémoire (0 cas « docs » sur 20, 4 appels d'outil en 24 cas). On a arrêté le run, reproduit le problème sur les questions de calibration, puis ajouté deux choses, testées uniquement sur la calibration :</p>
 <ul>
 <li>une consigne propre à l'agent ;</li>
 <li>une relance automatique : si le modèle répond sans avoir rien consulté, on lui demande une fois d'utiliser ses outils.</li>
 </ul>
-<p>Le run raté est conservé dans <code>results.csv</code> (<code>20261219-201821-L2-base</code>). Le run final est celui de 20 h 23. Cette correction a été décidée après avoir vu des réponses du jeu de test : les chiffres du N2 sont donc légèrement optimistes.</p>
+<p>Le run raté est conservé dans <code>results.csv</code> (<code>20261219-201821-L2-base</code>) ; le run final est celui de 20 h 23. Comme on avait vu des réponses du jeu de test avant de corriger, les chiffres du N2 sont sans doute un peu optimistes.</p>
 </li>
 <li>
-<p><strong>Détection d'abstention élargie.</strong> Sur la calibration, l'agent s'abstenait en écrivant « Je n'ai trouvé aucune information pertinente… ». La règle reconnaît désormais ces paraphrases. Elle a été changée avant le run final du N2 et s'applique à tous les niveaux.</p>
+<p><strong>On a élargi la détection d'abstention.</strong> Sur la calibration, l'agent s'abstenait avec des phrases comme « Je n'ai trouvé aucune information pertinente… », que notre règle ne reconnaissait pas. On l'a modifiée avant le run final du N2, et elle s'applique à tous les niveaux.</p>
 </li>
-<li><strong>Un essai relancé</strong> pour une erreur technique d'Ollama (HTTP 500), sur M06, graine 1, pass^3 du N2. L'essai en erreur reste dans <code>results.csv</code>, et <code>eval.py</code> l'ignore puisqu'il a été relancé.</li>
+<li><strong>On a relancé un essai</strong> qui avait planté à cause d'une erreur d'Ollama (HTTP 500), sur M06, graine 1, pass^3 du N2. L'essai en erreur reste dans <code>results.csv</code> et <code>eval.py</code> l'ignore puisqu'il a été relancé.</li>
 </ol>
 <h2>5. Résultats</h2>
 <table>
@@ -216,7 +217,7 @@ code { font-size: 8.4pt; background: #f3f4f6; padding: 0 2px; border-radius: 2px
 </tr>
 </tbody>
 </table>
-<p>Pour isoler l'effet sur la recherche, le reranking et CRAG ont aussi été mesurés sur le RAG seul :</p>
+<p>Pour voir l'effet du reranking et de CRAG sur la recherche seule, sans les problèmes de l'agent, on les a aussi mesurés sur le RAG du N1 :</p>
 <table>
 <thead>
 <tr>
@@ -253,7 +254,7 @@ code { font-size: 8.4pt; background: #f3f4f6; padding: 0 2px; border-radius: 2px
 </tr>
 </tbody>
 </table>
-<p><strong>Comparaison cas par cas</strong> :</p>
+<p><strong>Comparaison cas par cas :</strong></p>
 <table>
 <thead>
 <tr>
@@ -295,55 +296,56 @@ code { font-size: 8.4pt; background: #f3f4f6; padding: 0 2px; border-radius: 2px
 </tr>
 </tbody>
 </table>
-<p><strong>Objectifs de la fiche :</strong></p>
+<p><strong>Nos objectifs de départ :</strong></p>
 <ul>
 <li>N1 : exactitude ≥ 75 % (<strong>85 %</strong>), Recall@5 ≥ 0,8 (<strong>1,00</strong>), au moins 4 abstentions correctes sur 5 (<strong>5/5</strong>). Les trois sont atteints.</li>
-<li>N2 : pass^3 ≥ 60 % : <strong>non atteint</strong> (20 %, et 10 % après l'audit).</li>
-<li>N0 : la fiche prévoyait environ 50 % ; nous mesurons 10 %.</li>
+<li>N2 : pass^3 ≥ 60 % : <strong>pas atteint</strong> (20 %, et 10 % après notre audit).</li>
+<li>N0 : on pensait qu'il aurait environ 50 % ; il fait 10 %. On avait sous-estimé à quel point ses chiffres seraient dépassés.</li>
 </ul>
-<p><strong>Ce que chaque niveau apporte :</strong></p>
+<p><strong>Ce qu'on retient de chaque niveau :</strong></p>
 <ul>
-<li><strong>N0 → N1</strong> : le RAG est l'apport majeur (+75 points sur les cas « docs »). Il remplace les chiffres périmés (flat tax à 30 %, plafond du Livret A à 10 000 €) par les valeurs 2026 citées, pour 3 fois plus de tokens et une latence équivalente. Les 3 dégradations sont 2 questions ambiguës et un calcul : le seuil d'abstention coupe court au dialogue.</li>
-<li><strong>N1 → N2</strong> : l'agent est le seul niveau qui sait calculer juste. Quand il appelle le simulateur, le résultat est exact (M04 et M09 réussis 3 fois sur 3). Mais il appelle un outil dans 26 cas sur 40 seulement. Il perd donc 30 points sur les cas « docs », pour 2,9 fois plus de tokens et 2,6 fois plus de latence.</li>
-<li><strong>Reranking</strong> : seul ajout du niveau 3 qui apporte un gain net (+10 points sur les cas « docs », aussi bien sur le RAG que sur l'agent, sans aucune dégradation). Il corrige les fausses abstentions dues au seuil.</li>
-<li><strong>CRAG</strong> : il n'apporte rien. Il ne se déclenche jamais sur les cas « docs » (déjà au-dessus du seuil) et seulement sur 2 des 22 recherches de l'agent, sans changer de note. C'est un résultat négatif que nous conservons.</li>
+<li><strong>N0 → N1</strong> : c'est le RAG qui apporte le plus (+75 points sur les cas « docs »). Les chiffres dépassés du N0 (flat tax à 30 %, plafond du Livret A à 10 000 €) sont remplacés par les valeurs 2026, avec la source. Ça coûte 3 fois plus de tokens pour une latence équivalente. Les 3 cas dégradés sont 2 questions ambiguës et un calcul : le seuil d'abstention coupe court avant que le modèle puisse poser une question.</li>
+<li><strong>N1 → N2</strong> : l'agent est le seul niveau qui calcule juste. Quand il appelle le simulateur, le résultat est exact (M04 et M09 réussis 3 fois sur 3). Le problème, c'est qu'il n'appelle un outil que dans 26 cas sur 40. Il perd donc 30 points sur les cas « docs », pour 2,9 fois plus de tokens et 2,6 fois plus de latence. C'est la grosse déception du projet.</li>
+<li><strong>Reranking</strong> : le seul ajout du niveau 3 qui sert vraiment (+10 points sur les cas « docs », sur le RAG comme sur l'agent, sans aucun cas dégradé). Il supprime les fausses abstentions dues au seuil.</li>
+<li><strong>CRAG</strong> : il n'apporte rien. Il ne se déclenche jamais sur les cas « docs », qui sont déjà au-dessus du seuil, et seulement sur 2 des 22 recherches de l'agent, sans changer la note. On garde ce résultat négatif plutôt que de le cacher.</li>
 </ul>
 <h2>6. Analyse d'erreurs</h2>
-<p>Le détail est dans <code>report/analyse_erreurs.md</code> : 5 erreurs commentées par niveau, classées par cause. En résumé :</p>
+<p>Le détail est dans <code>report/analyse_erreurs.md</code> : 5 erreurs commentées par niveau, classées par cause. Les principales :</p>
 <ul>
-<li><strong>N0</strong> : chiffres périmés ou inventés (13 des 18 échecs « docs ») : flat tax à 30 % ou 15 %, Livret A « imposable à 15,5 % ».</li>
+<li><strong>N0</strong> : des chiffres dépassés ou inventés (13 des 18 échecs « docs »), comme une flat tax à 30 % ou 15 %, ou un Livret A « imposable à 15,5 % ».</li>
 <li><strong>N1</strong> :<ul>
-<li>le seuil d'abstention bloque 2 cas « docs » dont la réponse était au rang 1, sur des questions longues ;</li>
-<li>le modèle lit le mauvais passage (D15 : fiche des livrets <em>non réglementés</em>, avec un titre de section identique) ;</li>
-<li>sans outil, il ne sait pas combiner abattement, taux et prélèvements sociaux (M03 : 318 € au lieu de 1 137 €).</li>
+<li>le seuil d'abstention bloque 2 cas « docs » alors que la bonne réponse était au rang 1 ; ce sont des questions longues, dont le cosinus est plus bas ;</li>
+<li>le modèle lit le mauvais passage (D15 : la fiche des livrets <em>non réglementés</em>, qui a un titre de section identique) ;</li>
+<li>sans outil, il n'arrive pas à combiner abattement, taux et prélèvements sociaux (M03 : 318 € au lieu de 1 137 €).</li>
 </ul>
 </li>
-<li><strong>N2 et N3</strong> : l'erreur dominante est l'appel d'outil écrit en texte (« search_docs(query=…) ») au lieu d'être exécuté. Ensuite :<ul>
-<li>argument obligatoire oublié (M02) ;</li>
-<li>information déjà fournie redemandée au lieu d'appeler le simulateur (M01, M05) ;</li>
-<li>confirmation d'enregistrement demandée en texte plutôt que par <code>save_simulation</code>, qui n'a jamais été appelé pendant l'évaluation : la confirmation est donc vérifiée par <code>tests/test_tools.py</code> et montrée dans la démo ;</li>
-<li>perte du refus de conseil (N01 : l'agent propose de « comparer des ETF » après avoir lu les règles d'éligibilité).</li>
+<li><strong>N2 et N3</strong> : l'erreur la plus fréquente est un appel d'outil écrit dans la réponse (« search_docs(query=…) ») au lieu d'être exécuté. Ensuite :<ul>
+<li>un argument obligatoire oublié (M02) ;</li>
+<li>une information déjà donnée redemandée au lieu d'appeler le simulateur (M01, M05) ;</li>
+<li>la confirmation d'enregistrement demandée en texte au lieu de passer par <code>save_simulation</code>, qui n'a jamais été appelé pendant l'évaluation. La confirmation est donc vérifiée par <code>tests/test_tools.py</code> et montrée dans la vidéo ;</li>
+<li>le refus de conseil perdu (N01 : après avoir lu les règles d'éligibilité, l'agent propose de « comparer des ETF »).</li>
 </ul>
 </li>
 </ul>
-<p>Le reranking et CRAG ne peuvent rien contre ces erreurs, puisqu'elles se produisent avant toute recherche.</p>
+<p>Le reranking et CRAG ne peuvent rien contre ces erreurs, puisqu'elles arrivent avant toute recherche.</p>
 <h2>7. Limites</h2>
 <ul>
-<li><strong>Modèle 7B</strong> : les appels d'outils structurés ne sont pas fiables. Un modèle plus grand, ou un décodage contraint des appels d'outils, est la piste la plus prometteuse pour le N2. Nous ne l'avons pas mesurée.</li>
-<li><strong>Notation par motifs</strong> : elle vérifie les chiffres, pas le raisonnement. L'audit montre 3 désaccords sur 10.</li>
-<li><strong>Simplifications fiscales</strong> : elles sont affichées par le simulateur, mais un passage récupéré (M05) rappelle que les prélèvements sociaux des fonds en euros sont prélevés chaque année. Notre hypothèse de prélèvement en une fois surestime l'impôt au rachat dans ce cas.</li>
-<li><strong>Périmètre et date</strong> : le corpus est limité à la série RPPM du BOFiP (pas de PER, de crypto-actifs ni d'immobilier), et les réponses ne valent qu'au 19/12/2026.</li>
-<li><strong>Taille des échantillons</strong> : 20, 10 et 5 cas par type. Une différence d'un cas vaut 5 à 20 points ; seuls les écarts larges (N0 → N1, reranking) sont solides.</li>
-<li><strong>Variabilité résiduelle</strong> : 2 réponses diffèrent entre deux runs identiques à température 0 et graine fixe (Ollama).</li>
+<li><strong>Le modèle 7B</strong> n'est pas fiable pour les appels d'outils structurés. Un modèle plus gros, ou un décodage contraint des appels d'outils, serait la première chose à essayer pour le N2. On ne l'a pas mesuré.</li>
+<li><strong>La notation par motifs</strong> vérifie les chiffres, pas le raisonnement : notre audit trouve 3 désaccords sur 10.</li>
+<li><strong>Les simplifications fiscales</strong> sont affichées par le simulateur, mais un passage récupéré (M05) rappelle que les prélèvements sociaux des fonds en euros sont prélevés chaque année. Dans ce cas, notre hypothèse d'un paiement en une fois surestime l'impôt au rachat.</li>
+<li><strong>Périmètre et date</strong> : le corpus se limite à la série RPPM du BOFiP (pas de PER, de crypto-actifs ni d'immobilier), et les réponses ne valent qu'au 19/12/2026.</li>
+<li><strong>Petits échantillons</strong> : 20, 10 et 5 cas par type. Un seul cas fait varier un score de 5 à 20 points ; seuls les gros écarts (N0 → N1, reranking) sont vraiment solides.</li>
+<li><strong>Variabilité</strong> : 2 réponses changent entre deux runs identiques à température 0 et graine fixe (Ollama).</li>
 </ul>
 <h2>8. Usage des assistants IA</h2>
-<p><strong>Claude Code (Anthropic)</strong> a été utilisé pour :</p>
+<p>On a utilisé <strong>Claude Code (Anthropic)</strong> pour :</p>
 <ul>
-<li>rechercher et vérifier l'accès aux sources de données (API data.economie.gouv.fr, flux DILA, archive LEGI) et les taux 2026 ;</li>
+<li>chercher et vérifier l'accès aux sources (API data.economie.gouv.fr, flux DILA, archive LEGI) et les taux 2026 ;</li>
 <li>écrire le code d'ingestion, de recherche (BM25, RRF, recherche hybride), de reranking et de CRAG, l'agent et ses outils, le moteur fiscal et ses tests ;</li>
 <li>écrire les scripts d'évaluation (<code>run.py</code>, <code>metrics.py</code>, <code>eval.py</code>) ;</li>
 <li>rédiger une première version des 40 cas de test à partir du corpus ;</li>
-<li>rédiger le README, l'analyse d'erreurs, l'audit et ce rapport.</li>
+<li>rédiger le README, l'analyse d'erreurs, l'audit et ce rapport ;</li>
+<li>monter les images de la vidéo de démonstration à partir de sorties réelles du système (nous avons enregistré la voix).</li>
 </ul>
-<p><strong>L'équipe</strong> a défini le sujet, le périmètre, les niveaux et les critères de réussite (fiche projet). Elle a relu et validé le jeu de test, l'analyse et le rapport. <strong>[À ajuster par l'équipe si besoin : préciser ce qui a été réécrit à la main.]</strong></p>
-<p><strong>Coût</strong> : 0 € (modèles locaux, Apple M5, sans GPU dédié). Une évaluation complète prend environ 1 h 30 (<code>bash eval/run_all.sh</code>).</p></body></html>
+<p><strong>Notre part</strong> : on a défini le sujet, le périmètre, les niveaux et les critères de réussite (fiche projet). On a piloté le travail (choix du modèle local, arbitrages de périmètre, décision de ne pas réajuster l'agent sur le jeu de test) et relu le jeu de test, l'analyse et le rapport. On n'a pas réécrit à la main le code et les textes produits par l'assistant : notre part porte sur la conception, les décisions et la vérification.</p>
+<p><strong>Coût</strong> : 0 € (modèles locaux sur un Apple M5, sans GPU dédié). Une évaluation complète prend environ 1 h 30 (<code>bash eval/run_all.sh</code>).</p></body></html>
