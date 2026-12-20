@@ -11,6 +11,7 @@ th { background: #eef2f7; }
 code { font-size: 8.4pt; background: #f3f4f6; padding: 0 2px; border-radius: 2px; }
 </style></head><body><h1>Assistant épargne et fiscalité : rapport de projet</h1>
 <p>Justin REAL et Raphaël ZRIBI · ECE Paris, Data &amp; IA · IA générative, parcours Texte · décembre 2026</p>
+<p><strong>Dépôt Git (code, README, données d'évaluation) :</strong> <a href="https://github.com/justhein/projet-genAI">https://github.com/justhein/projet-genAI</a></p>
 <p>Tous les chiffres de ce rapport sont recalculés par <code>python -m eval.eval</code> à partir de <code>eval/results.csv</code>, qui contient une ligne par essai (modèle, graine, température, date). Les tableaux complets sont dans <code>report/results_table.md</code> et <code>report/case_by_case.md</code>.</p>
 <h2>1. Le problème qu'on a voulu traiter</h2>
 <p>On est nous-mêmes en train de se poser les questions que se pose un étudiant ou un jeune actif qui commence à épargner : est-ce que les intérêts du Livret A sont imposables, combien je paie si je retire de l'argent de mon PEA, quel est l'intérêt de l'assurance-vie… Les réponses existent, mais elles sont éparpillées entre service-public.fr, le BOFiP et le Code général des impôts, et ces textes ne sont pas faciles à lire. Quand on pose ces questions à un chatbot généraliste, il répond avec assurance, souvent avec un chiffre faux ou dépassé, et sans source.</p>

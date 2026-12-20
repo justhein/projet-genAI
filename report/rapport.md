@@ -2,6 +2,8 @@
 
 Justin REAL et Raphaël ZRIBI · ECE Paris, Data & IA · IA générative, parcours Texte · décembre 2026
 
+**Dépôt Git (code, README, données d'évaluation) :** [https://github.com/justhein/projet-genAI](https://github.com/justhein/projet-genAI)
+
 Tous les chiffres de ce rapport sont recalculés par `python -m eval.eval` à partir de `eval/results.csv`, qui contient une ligne par essai (modèle, graine, température, date). Les tableaux complets sont dans `report/results_table.md` et `report/case_by_case.md`.
 
 ## 1. Le problème qu'on a voulu traiter
