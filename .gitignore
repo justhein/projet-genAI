@@ -8,3 +8,4 @@ outputs/recap/*
 !outputs/recap/.gitkeep
 .DS_Store
 outputs/recap_eval/
+video
